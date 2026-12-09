@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <title>SyncRoom: player de teste</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 2rem;
+      }
+      #clock {
+        font: bold 2.5rem monospace;
+        margin: 0.5rem 0;
+      }
+      #error {
+        color: #b00020;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Player de teste</h1>
+    <!-- data-content-id faz o papel do id de episódio que os adapters reais tiram da URL. -->
+    <video id="player" controls width="640" data-content-id="test-episode-1"></video>
+    <div id="clock">0.000 s</div>
+    <p id="error" hidden></p>
+    <script src="./test-player.js"></script>
+  </body>
+</html>
