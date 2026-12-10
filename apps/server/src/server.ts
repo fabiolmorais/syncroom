@@ -4,6 +4,7 @@ import {
   HISTORY_WINDOW_MS,
   MAX_MESSAGE_BYTES,
   parseClientMessage,
+  trimHistory,
   type ClientMessage,
   type ErrorCode,
   type Media,
@@ -11,13 +12,7 @@ import {
   type StampedState,
 } from '@syncroom/protocol';
 import type { ServerConfig } from './config.ts';
-import {
-  createRateCounter,
-  generateHostToken,
-  generateRoomCode,
-  tokensMatch,
-  trimHistory,
-} from './rooms.ts';
+import { createRateCounter, generateHostToken, generateRoomCode, tokensMatch } from './rooms.ts';
 
 const HOST_RATE_LIMIT = 10;
 const VIEWER_RATE_LIMIT = 2;
