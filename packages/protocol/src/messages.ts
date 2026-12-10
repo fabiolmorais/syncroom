@@ -1,6 +1,10 @@
 import { z } from 'zod';
 
 export const MAX_MESSAGE_BYTES = 2048;
+
+// Códigos de fechamento do WebSocket usados pelo servidor (faixa 4000-4999 é das aplicações).
+export const CLOSE_ROOM_CLOSED = 4001;
+export const CLOSE_REPLACED = 4002;
 export const HISTORY_WINDOW_MS = 120_000;
 
 // Sem caracteres ambíguos: 0 O 1 I L.

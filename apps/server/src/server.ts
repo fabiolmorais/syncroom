@@ -1,6 +1,8 @@
 import type { AddressInfo } from 'node:net';
 import { WebSocket, WebSocketServer, type RawData } from 'ws';
 import {
+  CLOSE_REPLACED,
+  CLOSE_ROOM_CLOSED,
   HISTORY_WINDOW_MS,
   MAX_MESSAGE_BYTES,
   parseClientMessage,
@@ -17,10 +19,6 @@ import { createRateCounter, generateHostToken, generateRoomCode, tokensMatch } f
 const HOST_RATE_LIMIT = 10;
 const VIEWER_RATE_LIMIT = 2;
 const LIVENESS_INTERVAL_MS = 30_000;
-
-// Códigos de fechamento próprios (faixa 4000-4999 é livre para aplicações).
-export const CLOSE_REPLACED = 4002;
-export const CLOSE_ROOM_CLOSED = 4001;
 
 interface Room {
   code: string;

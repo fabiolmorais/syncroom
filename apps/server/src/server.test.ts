@@ -1,8 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
-import { parseServerMessage, type ServerMessage } from '@syncroom/protocol';
+import {
+  CLOSE_REPLACED,
+  CLOSE_ROOM_CLOSED,
+  parseServerMessage,
+  type ServerMessage,
+} from '@syncroom/protocol';
 import { readConfig, type ServerConfig } from './config.ts';
-import { CLOSE_REPLACED, CLOSE_ROOM_CLOSED, startServer, type RunningServer } from './server.ts';
+import { startServer, type RunningServer } from './server.ts';
 
 type Of<T extends ServerMessage['type']> = Extract<ServerMessage, { type: T }>;
 
