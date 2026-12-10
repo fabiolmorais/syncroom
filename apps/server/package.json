@@ -11,9 +11,11 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
-    "@syncroom/protocol": "workspace:*"
+    "@syncroom/protocol": "workspace:*",
+    "ws": "~8.23.1"
   },
   "devDependencies": {
-    "@types/node": "^22"
+    "@types/node": "^22",
+    "@types/ws": "^8.18.2"
   }
 }

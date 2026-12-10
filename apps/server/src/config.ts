@@ -1,11 +1,37 @@
 export interface ServerConfig {
   port: number;
+  maxViewers: number;
+  // null = aceita qualquer Origin (só em desenvolvimento).
+  allowedOrigins: string[] | null;
+  debugLatencyMs: number;
+  roomCloseMs: number;
 }
 
-export function readConfig(env: Record<string, string | undefined>): ServerConfig {
-  const port = Number(env.PORT ?? 8787);
-  if (!Number.isInteger(port) || port <= 0 || port > 65535) {
-    throw new Error(`PORT inválida: ${env.PORT}`);
+type Env = Record<string, string | undefined>;
+
+export function readConfig(env: Env): ServerConfig {
+  const origins = (env.ALLOWED_ORIGINS ?? '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  if (origins.length === 0 && env.NODE_ENV === 'production') {
+    throw new Error('ALLOWED_ORIGINS é obrigatória em produção');
   }
-  return { port };
+  return {
+    port: readInt(env, 'PORT', 8787, 0, 65535),
+    maxViewers: readInt(env, 'MAX_VIEWERS', 500, 1, 100_000),
+    allowedOrigins: origins.length > 0 ? origins : null,
+    debugLatencyMs: readInt(env, 'DEBUG_ARTIFICIAL_LATENCY_MS', 0, 0, 60_000),
+    roomCloseMs: readInt(env, 'ROOM_CLOSE_MS', 30 * 60 * 1000, 0, 24 * 60 * 60 * 1000),
+  };
+}
+
+function readInt(env: Env, name: string, fallback: number, min: number, max: number): number {
+  const raw = env[name];
+  if (raw === undefined || raw === '') return fallback;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < min || value > max) {
+    throw new Error(`${name} inválida: ${raw}`);
+  }
+  return value;
 }

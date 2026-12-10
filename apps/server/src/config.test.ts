@@ -2,16 +2,47 @@ import { describe, expect, it } from 'vitest';
 import { readConfig } from './config.ts';
 
 describe('readConfig', () => {
-  it('usa a porta 8787 por padrão', () => {
-    expect(readConfig({}).port).toBe(8787);
+  it('usa os padrões', () => {
+    expect(readConfig({})).toEqual({
+      port: 8787,
+      maxViewers: 500,
+      allowedOrigins: null,
+      debugLatencyMs: 0,
+      roomCloseMs: 30 * 60 * 1000,
+    });
   });
 
-  it('lê PORT do ambiente', () => {
-    expect(readConfig({ PORT: '9000' }).port).toBe(9000);
+  it('lê as variáveis de ambiente', () => {
+    const config = readConfig({
+      PORT: '9000',
+      MAX_VIEWERS: '10',
+      ALLOWED_ORIGINS: 'chrome-extension://abc, chrome-extension://def',
+      DEBUG_ARTIFICIAL_LATENCY_MS: '250',
+      ROOM_CLOSE_MS: '1000',
+    });
+    expect(config).toEqual({
+      port: 9000,
+      maxViewers: 10,
+      allowedOrigins: ['chrome-extension://abc', 'chrome-extension://def'],
+      debugLatencyMs: 250,
+      roomCloseMs: 1000,
+    });
   });
 
-  it('rejeita PORT inválida', () => {
-    expect(() => readConfig({ PORT: 'abc' })).toThrow();
-    expect(() => readConfig({ PORT: '70000' })).toThrow();
+  it.each([
+    ['PORT', 'abc'],
+    ['PORT', '70000'],
+    ['MAX_VIEWERS', '0'],
+    ['DEBUG_ARTIFICIAL_LATENCY_MS', '-5'],
+    ['ROOM_CLOSE_MS', '1.5'],
+  ])('rejeita %s=%s', (name, value) => {
+    expect(() => readConfig({ [name]: value })).toThrow(name);
+  });
+
+  it('exige ALLOWED_ORIGINS em produção', () => {
+    expect(() => readConfig({ NODE_ENV: 'production' })).toThrow('ALLOWED_ORIGINS');
+    expect(readConfig({ NODE_ENV: 'production', ALLOWED_ORIGINS: 'x' }).allowedOrigins).toEqual([
+      'x',
+    ]);
   });
 });
