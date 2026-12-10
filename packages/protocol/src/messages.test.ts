@@ -100,6 +100,21 @@ describe('parseClientMessage', () => {
   });
 });
 
+describe('limite de bytes UTF-8', () => {
+  // O tamanho é checado antes do JSON: no limite exato o erro passa a ser de JSON.
+  it.each([
+    ['é', 2, 1024],
+    ['あ', 3, 682],
+    ['😀', 4, 512],
+  ])('"%s" conta %i bytes', (char, _bytes, fits) => {
+    expect(parseClientMessage(char.repeat(fits))).toEqual({ ok: false, error: 'JSON inválido' });
+    expect(parseClientMessage(char.repeat(fits + 1))).toEqual({
+      ok: false,
+      error: 'mensagem grande demais',
+    });
+  });
+});
+
 describe('parseServerMessage', () => {
   it('aceita welcome com histórico', () => {
     const msg = {

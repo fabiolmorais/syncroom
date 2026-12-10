@@ -11,10 +11,12 @@
     "build": "pnpm -r build",
     "test": "pnpm -r test",
     "lint": "eslint . && prettier --check . && pnpm -r typecheck",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "coverage": "pnpm -r coverage"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint": "^10.16.0",
     "globals": "^17.15.0",
     "prettier": "^3.10.2",
