@@ -18,7 +18,11 @@ O `testsrc` desenha um contador de tempo no próprio quadro, útil para conferir
 Sirva a pasta por HTTP (o Chrome não roda content scripts em `file://` sem permissão extra):
 
 ```sh
-python3 -m http.server 8080 -d fixtures
+pnpm fixtures          # porta 8080; ou: pnpm fixtures 9000
 ```
 
-Depois abra `http://localhost:8080/test-player.html`.
+Depois abra `http://localhost:8080/test-player.html`. Para simular outro episódio, use
+`?ep=<id>` (ex.: `test-player.html?ep=episodio-2`).
+
+Não use `python3 -m http.server`: ele não responde requisições `Range` e o seek no `<video>`
+volta para o início.

@@ -12,7 +12,8 @@
     "test": "pnpm -r test",
     "lint": "eslint . && prettier --check . && pnpm -r typecheck",
     "format": "prettier --write .",
-    "coverage": "pnpm -r coverage"
+    "coverage": "pnpm -r coverage",
+    "fixtures": "node fixtures/serve.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

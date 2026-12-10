@@ -9,7 +9,8 @@
     "build": "tsc -p tsconfig.build.json",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p .",
-    "coverage": "vitest run --coverage"
+    "coverage": "vitest run --coverage",
+    "watch-room": "node --conditions=source src/tools/watch-room.ts"
   },
   "dependencies": {
     "@syncroom/protocol": "workspace:*",

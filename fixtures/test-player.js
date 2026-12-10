@@ -4,6 +4,11 @@ const video = document.getElementById('player');
 const clock = document.getElementById('clock');
 const error = document.getElementById('error');
 
+// ?ep=outro simula outro episódio (o adapter lê o id em data-content-id).
+const episode = new URLSearchParams(location.search).get('ep');
+if (episode) video.dataset.contentId = episode;
+document.title = `Player de teste · ${video.dataset.contentId}`;
+
 video.src = './test.mp4';
 video.addEventListener('error', () => {
   error.hidden = false;
