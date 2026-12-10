@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { manifest } from '../wxt.config.ts';
 
 describe('manifest', () => {
-  it('não pede permissões na Fase 0', () => {
-    expect(manifest.permissions).toEqual([]);
+  it('pede só storage (seção 7 do CLAUDE.md)', () => {
+    expect(manifest.permissions).toEqual(['storage']);
   });
 
   it('declara não afiliação', () => {

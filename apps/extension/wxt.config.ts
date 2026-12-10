@@ -4,8 +4,9 @@ export const manifest = {
   name: 'SyncRoom',
   description:
     'Sincroniza play, pause e posição do vídeo com o streamer. Não afiliado a nenhum serviço de streaming.',
-  // Permissões e host_permissions entram nas Fases 3, 3b e 5 (seção 7 do CLAUDE.md).
-  permissions: [] as string[],
+  // storage: sessão da sala (token em storage.session) e preferências.
+  // host_permissions dos sites reais entram depois dos spikes (seção 7 do CLAUDE.md).
+  permissions: ['storage'],
 };
 
 export default defineConfig({

@@ -3,11 +3,33 @@
   <head>
     <meta charset="UTF-8" />
     <title>SyncRoom</title>
+    <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <main id="app">
-      <h1>SyncRoom</h1>
-      <p>Em construção.</p>
+    <main>
+      <header>
+        <h1>SyncRoom</h1>
+        <span id="connection" class="badge">…</span>
+      </header>
+
+      <p id="error" class="error" hidden></p>
+
+      <section id="no-room" hidden>
+        <p>Crie uma sala e passe o código para os seus viewers.</p>
+        <button id="create" type="button">Criar sala</button>
+      </section>
+
+      <section id="room" hidden>
+        <div class="code-row">
+          <span class="label">Código da sala</span>
+          <button id="copy" type="button" class="link">copiar</button>
+        </div>
+        <output id="code" class="code"></output>
+        <p><strong id="viewers">0</strong> viewer(s) conectados</p>
+        <p id="player" class="muted"></p>
+        <button id="mark" type="button">Marcar (calibração)</button>
+        <button id="leave" type="button" class="secondary">Encerrar sala</button>
+      </section>
     </main>
     <script type="module" src="./main.ts"></script>
   </body>

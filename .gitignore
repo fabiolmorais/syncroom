@@ -7,4 +7,5 @@ coverage/
 .env
 .env.*
 !.env.example
+!apps/extension/.env
 fixtures/*.mp4
