@@ -14,7 +14,13 @@ import {
   type StampedState,
 } from '@syncroom/protocol';
 import type { ServerConfig } from './config.ts';
-import { createRateCounter, generateHostToken, generateRoomCode, tokensMatch } from './rooms.ts';
+import {
+  createRateCounter,
+  generateRoomCode,
+  issueHostToken,
+  tokensMatch,
+  verifyHostToken,
+} from './rooms.ts';
 
 const HOST_RATE_LIMIT = 10;
 const VIEWER_RATE_LIMIT = 2;
@@ -132,33 +138,52 @@ export function startServer(
     client.room = room;
   };
 
+  const newRoom = (code: string, hostToken: string): Room => {
+    const room: Room = {
+      code,
+      hostToken,
+      host: null,
+      viewers: new Set(),
+      media: null,
+      history: [],
+      seq: 0,
+      closeTimer: null,
+    };
+    rooms.set(code, room);
+    return room;
+  };
+
   const handleHello = (ws: WebSocket, client: Client, msg: ClientMessage & { type: 'hello' }) => {
     if (client.role !== null) return sendError(ws, 'INVALID', 'hello já enviado');
 
     if (msg.role === 'host' && msg.roomCode === undefined) {
-      const room: Room = {
-        code: generateRoomCode((code) => rooms.has(code)),
-        hostToken: generateHostToken(),
-        host: null,
-        viewers: new Set(),
-        media: null,
-        history: [],
-        seq: 0,
-        closeTimer: null,
-      };
-      rooms.set(room.code, room);
+      const code = generateRoomCode((taken) => rooms.has(taken));
+      const room = newRoom(code, issueHostToken(config.roomSecret, code));
       attachHost(ws, client, room);
       welcome(ws, room, 'host', room.hostToken);
       logCounts('sala criada');
       return;
     }
 
-    const room = msg.roomCode === undefined ? undefined : rooms.get(msg.roomCode);
-    if (!room) return sendError(ws, 'ROOM_NOT_FOUND', 'sala não encontrada');
-
     if (msg.role === 'host') {
-      if (msg.hostToken === undefined || !tokensMatch(room.hostToken, msg.hostToken)) {
+      const code = msg.roomCode;
+      const token = msg.hostToken;
+      if (code === undefined || token === undefined) {
         return sendError(ws, 'BAD_TOKEN', 'token do host inválido');
+      }
+      let room = rooms.get(code);
+      if (
+        room
+          ? !tokensMatch(room.hostToken, token)
+          : !verifyHostToken(config.roomSecret, code, token)
+      ) {
+        return sendError(ws, 'BAD_TOKEN', 'token do host inválido');
+      }
+      if (!room) {
+        // Sala perdida num reinício do servidor (ou fechada por inatividade): o token prova que
+        // é o mesmo host, então ela volta vazia e o host reenvia media e state.
+        room = newRoom(code, token);
+        logCounts('sala recriada');
       }
       attachHost(ws, client, room);
       welcome(ws, room, 'host');
@@ -166,6 +191,8 @@ export function startServer(
       return;
     }
 
+    const room = msg.roomCode === undefined ? undefined : rooms.get(msg.roomCode);
+    if (!room) return sendError(ws, 'ROOM_NOT_FOUND', 'sala não encontrada');
     if (room.viewers.size >= config.maxViewers) return sendError(ws, 'ROOM_FULL', 'sala cheia');
     room.viewers.add(ws);
     client.role = 'viewer';

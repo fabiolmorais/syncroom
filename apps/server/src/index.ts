@@ -1,5 +1,5 @@
 import { PROTOCOL_VERSION } from '@syncroom/protocol';
-import { readConfig } from './config.ts';
+import { DEV_ROOM_SECRET, readConfig } from './config.ts';
 import { startServer } from './server.ts';
 
 const config = readConfig(process.env);
@@ -10,6 +10,9 @@ if (config.allowedOrigins === null) {
   console.warn(
     '[server] ALLOWED_ORIGINS vazia: aceitando qualquer Origin (só para desenvolvimento)',
   );
+}
+if (config.roomSecret === DEV_ROOM_SECRET) {
+  console.warn('[server] ROOM_SECRET vazia: usando o segredo de desenvolvimento');
 }
 if (config.debugLatencyMs > 0) {
   console.warn(`[server] latência artificial de ${config.debugLatencyMs} ms em cada sentido`);

@@ -94,10 +94,10 @@ JSON sobre WebSocket, validado com `zod` (`discriminatedUnion` por `type`). Mens
 - `error { code, message }` (`ROOM_NOT_FOUND`, `BAD_TOKEN`, `RATE_LIMIT`, `INVALID`, `ROOM_FULL`)
 
 **Regras do servidor**
-- Código da sala: 6 caracteres de um alfabeto sem ambíguos (sem `0 O 1 I L`). `hostToken` com 128 bits aleatórios.
+- Código da sala: 6 caracteres de um alfabeto sem ambíguos (sem `0 O 1 I L`). `hostToken` = nonce aleatório de 64 bits + HMAC-SHA256(`ROOM_SECRET`, código|nonce) truncado em 128 bits (48 hex). Assim o servidor, que só guarda salas em memória, valida o token sem estado depois de um reinício e recria a sala para o host.
 - Só o host (token válido) envia `state`/`media`/`marker`. Viewer que tentar recebe `error` e é ignorado.
 - Rate limit: host ≤ 10 mensagens/s; viewer ≤ 2/s (só `ping`). Máximo de viewers por sala configurável (padrão 500).
-- Sala fecha 30 min depois de o host desconectar. Se o host reconectar com o token, retoma a sala.
+- Sala fecha 30 min depois de o host desconectar. Se o host reconectar com o token, retoma a sala (ou a recria vazia, se o servidor reiniciou ou ela já fechou; o host reenvia `media` e `state`). Viewer nunca recria sala.
 - Verificar `Origin` (extensão) por lista permitida configurável. Logs sem dados pessoais, só contagens.
 - Variável de debug `DEBUG_ARTIFICIAL_LATENCY_MS` para simular atraso em testes.
 

@@ -1,4 +1,4 @@
-import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH } from '@syncroom/protocol';
 
 export function generateRoomCode(isTaken: (code: string) => boolean): string {
@@ -11,8 +11,24 @@ export function generateRoomCode(isTaken: (code: string) => boolean): string {
   }
 }
 
-export function generateHostToken(): string {
-  return randomBytes(16).toString('hex');
+/**
+ * Token do host = nonce aleatório (64 bits) + HMAC-SHA256(segredo, código|nonce) truncado em
+ * 128 bits, tudo em hex (48 caracteres). O servidor guarda as salas só em memória: depois de um
+ * reinício, ele valida o token sem estado e recria a sala para o host. O nonce faz duas salas
+ * que caiam no mesmo código, em momentos diferentes, terem tokens diferentes.
+ */
+export function issueHostToken(secret: string, roomCode: string): string {
+  const nonce = randomBytes(8).toString('hex');
+  return nonce + hostTokenMac(secret, roomCode, nonce);
+}
+
+export function verifyHostToken(secret: string, roomCode: string, token: string): boolean {
+  const nonce = token.slice(0, 16);
+  return tokensMatch(nonce + hostTokenMac(secret, roomCode, nonce), token);
+}
+
+function hostTokenMac(secret: string, roomCode: string, nonce: string): string {
+  return createHmac('sha256', secret).update(`${roomCode}|${nonce}`).digest('hex').slice(0, 32);
 }
 
 export function tokensMatch(expected: string, given: string): boolean {

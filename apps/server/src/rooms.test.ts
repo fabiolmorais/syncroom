@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { ROOM_CODE_ALPHABET } from '@syncroom/protocol';
-import { createRateCounter, generateHostToken, generateRoomCode, tokensMatch } from './rooms.ts';
+import {
+  createRateCounter,
+  generateRoomCode,
+  issueHostToken,
+  tokensMatch,
+  verifyHostToken,
+} from './rooms.ts';
 
 describe('generateRoomCode', () => {
   it('gera 6 caracteres do alfabeto', () => {
@@ -28,16 +34,34 @@ describe('generateRoomCode', () => {
 });
 
 describe('hostToken', () => {
-  it('tem 128 bits em hex e não se repete', () => {
-    const a = generateHostToken();
-    expect(a).toMatch(/^[0-9a-f]{32}$/);
-    expect(generateHostToken()).not.toBe(a);
+  const secret = 's'.repeat(32);
+
+  it('tem 48 caracteres hex e não se repete, mesmo para o mesmo código', () => {
+    const a = issueHostToken(secret, 'ABCDEF');
+    expect(a).toMatch(/^[0-9a-f]{48}$/);
+    expect(issueHostToken(secret, 'ABCDEF')).not.toBe(a);
+  });
+
+  it('é verificado sem estado, só com o segredo', () => {
+    const token = issueHostToken(secret, 'ABCDEF');
+    expect(verifyHostToken(secret, 'ABCDEF', token)).toBe(true);
+    expect(verifyHostToken(secret, 'ABCDEG', token)).toBe(false);
+    expect(verifyHostToken('x'.repeat(32), 'ABCDEF', token)).toBe(false);
+  });
+
+  it('não aceita token adulterado', () => {
+    const token = issueHostToken(secret, 'ABCDEF');
+    const flipped = (i: number) =>
+      token.slice(0, i) + (token[i] === '0' ? '1' : '0') + token.slice(i + 1);
+    expect(verifyHostToken(secret, 'ABCDEF', flipped(0))).toBe(false); // nonce
+    expect(verifyHostToken(secret, 'ABCDEF', flipped(47))).toBe(false); // MAC
+    expect(verifyHostToken(secret, 'ABCDEF', token.slice(0, 40))).toBe(false);
   });
 
   it('compara tokens', () => {
-    const t = generateHostToken();
+    const t = issueHostToken(secret, 'ABCDEF');
     expect(tokensMatch(t, t)).toBe(true);
-    expect(tokensMatch(t, generateHostToken())).toBe(false);
+    expect(tokensMatch(t, issueHostToken(secret, 'ABCDEF'))).toBe(false);
     expect(tokensMatch(t, t.slice(1))).toBe(false);
   });
 });

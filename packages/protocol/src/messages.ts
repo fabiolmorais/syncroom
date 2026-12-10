@@ -29,7 +29,8 @@ const roomCode = z
   .trim()
   .toUpperCase()
   .regex(new RegExp(`^[${ROOM_CODE_ALPHABET}]{${ROOM_CODE_LENGTH}}$`), 'código de sala inválido');
-const hostToken = z.string().regex(/^[0-9a-f]{32}$/, 'token inválido');
+// nonce de 64 bits + HMAC de 128 bits, em hex (ver apps/server/src/rooms.ts).
+const hostToken = z.string().regex(/^[0-9a-f]{48}$/, 'token inválido');
 const timestamp = z.number().nonnegative();
 const seconds = z.number().min(0).max(MAX_MEDIA_SECONDS);
 // Faixa aceita pelo <video> do Chrome.

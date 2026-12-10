@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readConfig } from './config.ts';
+import { DEV_ROOM_SECRET, readConfig } from './config.ts';
 
 describe('readConfig', () => {
   it('usa os padrões', () => {
@@ -9,6 +9,7 @@ describe('readConfig', () => {
       allowedOrigins: null,
       debugLatencyMs: 0,
       roomCloseMs: 30 * 60 * 1000,
+      roomSecret: DEV_ROOM_SECRET,
     });
   });
 
@@ -19,6 +20,7 @@ describe('readConfig', () => {
       ALLOWED_ORIGINS: 'chrome-extension://abc, chrome-extension://def',
       DEBUG_ARTIFICIAL_LATENCY_MS: '250',
       ROOM_CLOSE_MS: '1000',
+      ROOM_SECRET: 'segredo',
     });
     expect(config).toEqual({
       port: 9000,
@@ -26,6 +28,7 @@ describe('readConfig', () => {
       allowedOrigins: ['chrome-extension://abc', 'chrome-extension://def'],
       debugLatencyMs: 250,
       roomCloseMs: 1000,
+      roomSecret: 'segredo',
     });
   });
 
@@ -40,9 +43,22 @@ describe('readConfig', () => {
   });
 
   it('exige ALLOWED_ORIGINS em produção', () => {
-    expect(() => readConfig({ NODE_ENV: 'production' })).toThrow('ALLOWED_ORIGINS');
-    expect(readConfig({ NODE_ENV: 'production', ALLOWED_ORIGINS: 'x' }).allowedOrigins).toEqual([
-      'x',
-    ]);
+    const secret = 'z'.repeat(32);
+    expect(() => readConfig({ NODE_ENV: 'production', ROOM_SECRET: secret })).toThrow(
+      'ALLOWED_ORIGINS',
+    );
+    expect(
+      readConfig({ NODE_ENV: 'production', ROOM_SECRET: secret, ALLOWED_ORIGINS: 'x' })
+        .allowedOrigins,
+    ).toEqual(['x']);
+  });
+
+  it('exige ROOM_SECRET forte em produção', () => {
+    expect(() => readConfig({ NODE_ENV: 'production', ALLOWED_ORIGINS: 'x' })).toThrow(
+      'ROOM_SECRET',
+    );
+    expect(() =>
+      readConfig({ NODE_ENV: 'production', ALLOWED_ORIGINS: 'x', ROOM_SECRET: 'curto' }),
+    ).toThrow('ROOM_SECRET');
   });
 });

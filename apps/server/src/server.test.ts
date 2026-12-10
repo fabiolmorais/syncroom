@@ -7,6 +7,7 @@ import {
   type ServerMessage,
 } from '@syncroom/protocol';
 import { readConfig, type ServerConfig } from './config.ts';
+import { issueHostToken } from './rooms.ts';
 import { startServer, type RunningServer } from './server.ts';
 
 type Of<T extends ServerMessage['type']> = Extract<ServerMessage, { type: T }>;
@@ -133,7 +134,7 @@ describe('salas', () => {
     const { welcome } = await createRoom(port);
     expect(welcome.role).toBe('host');
     expect(welcome.roomCode).toMatch(/^[A-Z2-9]{6}$/);
-    expect(welcome.hostToken).toMatch(/^[0-9a-f]{32}$/);
+    expect(welcome.hostToken).toMatch(/^[0-9a-f]{48}$/);
     expect(welcome.viewers).toBe(0);
     expect(welcome.history).toEqual([]);
     expect(welcome.media).toBeUndefined();
@@ -355,7 +356,7 @@ describe('reconexão e limpeza', () => {
       type: 'hello',
       role: 'host',
       roomCode,
-      hostToken: '0'.repeat(32),
+      hostToken: '0'.repeat(48),
       clientVersion: 'test',
     });
     expect((await thief.next('error')).code).toBe('BAD_TOKEN');
@@ -396,6 +397,75 @@ describe('reconexão e limpeza', () => {
     await again.next('welcome');
     await sleep(200);
     expect(viewer.closeCode).toBeNull();
+  });
+});
+
+describe('reinício do servidor', () => {
+  // Simula o reinício: fecha o servidor e sobe outro (salas zeradas) na mesma porta.
+  async function restart(port: number, overrides: Partial<ServerConfig> = {}) {
+    await server?.close();
+    server = await startServer({ ...readConfig({}), port, ...overrides }, { log: () => {} });
+  }
+
+  it('host volta com o token e a sala é recriada no mesmo código', async () => {
+    const port = await setup();
+    const { host, roomCode, hostToken } = await createRoom(port);
+    host.send({ type: 'media', platform: 'test', contentId: 'ep1', title: 'T', durationSec: 900 });
+    await sleep(50);
+    await restart(port);
+    expect(await host.waitClose()).toBe(1006);
+
+    const again = await connect(port);
+    again.send({ type: 'hello', role: 'host', roomCode, hostToken, clientVersion: 'test' });
+    const welcome = await again.next('welcome');
+    expect(welcome).toMatchObject({ role: 'host', roomCode, viewers: 0, history: [] });
+    expect(welcome.media).toBeUndefined(); // o host reenvia
+
+    const { viewer } = await joinRoom(port, roomCode);
+    again.send(playing(42));
+    expect(await viewer.next('state')).toMatchObject({ position: 42, seq: 1 });
+  });
+
+  it('com outro segredo, o token antigo não vale', async () => {
+    const port = await setup({ roomSecret: 'a'.repeat(32) });
+    const { roomCode, hostToken } = await createRoom(port);
+    await restart(port, { roomSecret: 'b'.repeat(32) });
+    const again = await connect(port);
+    again.send({ type: 'hello', role: 'host', roomCode, hostToken, clientVersion: 'test' });
+    expect((await again.next('error')).code).toBe('BAD_TOKEN');
+  });
+
+  it('token forjado para um código livre é recusado', async () => {
+    const port = await setup();
+    const forger = await connect(port);
+    forger.send({
+      type: 'hello',
+      role: 'host',
+      roomCode: 'ABCDEF',
+      hostToken: 'a'.repeat(48),
+      clientVersion: 'test',
+    });
+    expect((await forger.next('error')).code).toBe('BAD_TOKEN');
+  });
+
+  it('token de outra sala com o mesmo código (nonce diferente) não assume a sala atual', async () => {
+    const port = await setup();
+    const { roomCode, hostToken } = await createRoom(port);
+    // Token válido (assinado) para o mesmo código, mas emitido para "outra" sala.
+    const stale = issueHostToken(readConfig({}).roomSecret, roomCode);
+    expect(stale).not.toBe(hostToken);
+    const intruder = await connect(port);
+    intruder.send({ type: 'hello', role: 'host', roomCode, hostToken: stale, clientVersion: 'x' });
+    expect((await intruder.next('error')).code).toBe('BAD_TOKEN');
+  });
+
+  it('viewer não recria sala', async () => {
+    const port = await setup();
+    const { roomCode } = await createRoom(port);
+    await restart(port);
+    const viewer = await connect(port);
+    viewer.send({ type: 'hello', role: 'viewer', roomCode, clientVersion: 'test' });
+    expect((await viewer.next('error')).code).toBe('ROOM_NOT_FOUND');
   });
 });
 

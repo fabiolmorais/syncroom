@@ -39,11 +39,11 @@ describe('parseClientMessage', () => {
     expect(result.ok).toBe(false);
   });
 
-  it('rejeita token fora do formato de 128 bits em hex', () => {
+  it('aceita só token de 48 caracteres hex (nonce + HMAC)', () => {
     const base = { type: 'hello', role: 'host', roomCode: 'ABCDEF', clientVersion: '1' };
-    expect(parseClientMessage(json({ ...base, hostToken: 'a'.repeat(32) })).ok).toBe(true);
-    expect(parseClientMessage(json({ ...base, hostToken: 'a'.repeat(31) })).ok).toBe(false);
-    expect(parseClientMessage(json({ ...base, hostToken: 'G'.repeat(32) })).ok).toBe(false);
+    expect(parseClientMessage(json({ ...base, hostToken: 'a'.repeat(48) })).ok).toBe(true);
+    expect(parseClientMessage(json({ ...base, hostToken: 'a'.repeat(32) })).ok).toBe(false);
+    expect(parseClientMessage(json({ ...base, hostToken: 'G'.repeat(48) })).ok).toBe(false);
   });
 
   it('rejeita papel desconhecido', () => {
